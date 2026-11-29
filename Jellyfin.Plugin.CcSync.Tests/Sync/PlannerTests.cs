@@ -127,7 +127,7 @@ public class PlannerTests
     [Fact]
     public void TagComparisonIgnoresCase()
     {
-        var item = Item(CcKind.Series, "Steins;Gate", Id("Steins;Gate"), "JCC-RATING-FAVOURITE");
+        var item = Item(CcKind.Series, "Steins;Gate", Id("Steins;Gate"), "JCC-RATING-FAVOURITE", "Jcc-Watch-Later", "JCC-watch-combined");
         var actual = new Dictionary<Guid, JfUserData> { [item.Id] = new(false, 0, null, true) };
 
         Assert.Empty(Plan([item], actual).Changes);
@@ -196,6 +196,97 @@ public class PlannerTests
         Assert.Equal(["jcc-rating-masterpiece"], ep.AddTags);
         Assert.Equal(new FieldChange<int>(0, 2), ep.PlayCount);
     }
+
+    [Fact]
+    public void WatchLaterDependsOnTheViewedState()
+    {
+        // All three carry jClipCorn's "Watch later": the movie is viewed, 24 of 25 episodes of the
+        // series are, the episode is not.
+        var movie = Item(CcKind.Movie, "Die Gefährten", Id("Die Gefährten"));
+        var series = Item(CcKind.Series, "Steins;Gate", Id("Steins;Gate"));
+        var episode = Item(CcKind.Episode, "Prologue", Id("Prologue of the Beginning and End"));
+
+        var plan = Plan([movie, series, episode]);
+
+        Assert.Equal(["jcc-watch-again", "jcc-watch-combined"], WatchTags(plan, movie));
+        Assert.Equal(["jcc-watch-combined", "jcc-watch-later"], WatchTags(plan, series));
+        Assert.Equal(["jcc-watch-combined", "jcc-watch-later"], WatchTags(plan, episode));
+
+        var onlyCombined = Plan([movie, episode], options: Options(c =>
+        {
+            c.WatchLaterTagsEnabled = false;
+            c.WatchAgainTagsEnabled = false;
+        }));
+        Assert.Equal(["jcc-watch-combined"], WatchTags(onlyCombined, movie));
+        Assert.Equal(["jcc-watch-combined"], WatchTags(onlyCombined, episode));
+
+        var noCombined = Plan([movie], options: Options(c => c.WatchCombinedTagsEnabled = false));
+        Assert.Equal(["jcc-watch-again"], WatchTags(noCombined, movie));
+    }
+
+    [Fact]
+    public void APendingWatchCompletesASeriesOrDropsWatchLater()
+    {
+        var steinsGate = (CcSeries)Library.Find(Id("Steins;Gate"))!;
+        var unviewed = Library.EpisodesOf(steinsGate).Single(e => !e.History.IsViewed);
+        var series = Item(CcKind.Series, "Steins;Gate", steinsGate.Id);
+        var pending = new PendingOverlay(Guid.NewGuid(), unviewed.Id, new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Empty(WatchTags(Plan([series], pending: [pending]), series));
+        Assert.Equal(
+            ["jcc-watch-again", "jcc-watch-combined"],
+            WatchTags(Plan([series], pending: [pending], options: Options(c => c.ResetWatchLaterOnWatch = false)), series));
+    }
+
+    [Fact]
+    public void AnimeSeasonVersionAndShowStatusBecomeTags()
+    {
+        var library = FixtureLibrary.Load(f =>
+        {
+            f.Execute("ClipCornDB.db", "UPDATE MOVIES SET ANIMESEASON = '[\"Summer 2016\"]', SPECIALVERSION = '[\"Director''s Cut\",\"Extended Edition\"]' WHERE NAME = 'Super 8'");
+            f.Execute("ClipCornDB.db", "UPDATE SEASONS SET ANIMESEASON = '[\"Winter 2017\"]' WHERE NAME = 'Kono Subarashii Sekai ni Shukufuku wo!'");
+            f.Execute("ClipCornDB.db", "UPDATE SERIES SET SPECIALVERSION = '[\"Uncut\"]' WHERE NAME = 'KonoSuba'");
+            f.Execute("ClipCornDB.db", "ALTER TABLE SERIES ADD COLUMN SHOWSTATUS TINYINT NOT NULL DEFAULT 0");
+            f.Execute("ClipCornDB.db", "UPDATE SERIES SET SHOWSTATUS = 2 WHERE NAME = 'KonoSuba'");
+            f.Execute("ClipCornDB.db", "UPDATE INFO SET IVALUE = '39' WHERE IKEY = 'VERSION_DB'");
+        });
+        string LibId(string name) => library.Elements.Single(e => e.Name == name).Id;
+
+        var movie = Item(CcKind.Movie, "Super 8", LibId("Super 8"));
+        var season = Item(CcKind.Season, "Season 1", LibId("Kono Subarashii Sekai ni Shukufuku wo!"));
+        var series = Item(CcKind.Series, "KonoSuba", LibId("KonoSuba"));
+
+        var plan = Plan([movie, season, series], library: library);
+
+        Assert.Equal(["jcc-anime-summer-2016", "jcc-version-directors-cut", "jcc-version-extended-edition"], Tags(plan, movie, "jcc-anime-", "jcc-version-"));
+        Assert.Equal(["jcc-anime-winter-2017"], Tags(plan, season, "jcc-anime-", "jcc-version-"));
+        Assert.Equal(["jcc-anime-winter-2017", "jcc-status-finished", "jcc-version-uncut"], Tags(plan, series, "jcc-anime-", "jcc-version-", "jcc-status-"));
+
+        var off = Plan([movie, series], library: library, options: Options(c =>
+        {
+            c.AnimeSeasonTagsEnabled = false;
+            c.VersionTagsEnabled = false;
+            c.ShowStatusTagsEnabled = false;
+        }));
+        Assert.Empty(Tags(off, movie, "jcc-anime-", "jcc-version-"));
+        Assert.Empty(Tags(off, series, "jcc-anime-", "jcc-version-", "jcc-status-"));
+    }
+
+    [Fact]
+    public void ABadAnimeSeasonListIsAProblem()
+    {
+        var library = FixtureLibrary.Load(f => f.Execute("ClipCornDB.db", "UPDATE MOVIES SET ANIMESEASON = '[1]' WHERE NAME = 'Super 8'"));
+
+        Assert.Contains("ANIMESEASON", library.Problems.Single().Problem, StringComparison.Ordinal);
+    }
+
+    private static string[] WatchTags(SyncPlan plan, JfItemInfo item) => Tags(plan, item, "jcc-watch-");
+
+    private static string[] Tags(SyncPlan plan, JfItemInfo item, params string[] prefixes)
+        => plan.Changes.SingleOrDefault(c => c.ItemId == item.Id)?.AddTags
+               .Where(t => prefixes.Any(p => t.StartsWith(p, StringComparison.Ordinal)))
+               .Order(StringComparer.Ordinal)
+               .ToArray() ?? [];
 
     [Fact]
     public void SameSecondComparison()

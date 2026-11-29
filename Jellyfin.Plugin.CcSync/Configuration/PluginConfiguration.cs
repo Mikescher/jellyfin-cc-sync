@@ -65,6 +65,21 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public bool GroupTagsIncludeParents { get; set; }
 
+    public bool AnimeSeasonTagsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether "Watch later" on a not (fully) viewed element becomes <c>jcc-watch-later</c>.</summary>
+    public bool WatchLaterTagsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether "Watch later" on a viewed element becomes <c>jcc-watch-again</c>.</summary>
+    public bool WatchAgainTagsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether "Watch later" becomes <c>jcc-watch-combined</c>, whatever the viewed state.</summary>
+    public bool WatchCombinedTagsEnabled { get; set; } = true;
+
+    public bool ShowStatusTagsEnabled { get; set; } = true;
+
+    public bool VersionTagsEnabled { get; set; } = true;
+
     public bool ApplyRatingsToMovies { get; set; } = true;
 
     public bool ApplyRatingsToSeries { get; set; } = true;

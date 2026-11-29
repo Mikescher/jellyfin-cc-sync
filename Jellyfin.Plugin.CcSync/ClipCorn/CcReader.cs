@@ -13,6 +13,8 @@ public sealed class CcReadException(string message, Exception? inner = null) : E
 /// </summary>
 public static class CcReader
 {
+    private const int ShowStatusVersion = 39;
+
     public static CcLibrary Read(string mainDbPath, string userDbPath, CancellationToken cancellationToken)
     {
         try
@@ -40,38 +42,44 @@ public static class CcReader
 
             var groups = Query(main, "SELECT NAME, PARENTGROUP FROM GROUPS", r => new CcGroup(Text(r, 0), Text(r, 1)));
 
-            var movies = Query(main, "SELECT ID, NAME, ZYKLUS, ZYKLUSNUMBER, MOVIEYEAR, ONLINEREF, GROUPS FROM MOVIES", r =>
+            var movies = Query(main, "SELECT ID, NAME, ZYKLUS, ZYKLUSNUMBER, MOVIEYEAR, ONLINEREF, GROUPS, ANIMESEASON, SPECIALVERSION FROM MOVIES", r =>
             {
                 var id = Text(r, 0);
                 var row = Take(userMovies, id);
                 var issues = new List<string>();
                 var refs = ParseRefs(Text(r, 5), issues);
                 var groupList = ParseGroups(Text(r, 6), issues);
+                var animeSeasons = ParseStrings("ANIMESEASON", Text(r, 7), issues);
+                var versions = ParseStrings("SPECIALVERSION", Text(r, 8), issues);
                 var history = ParseHistory(row, issues);
                 var score = ParseScore(row, issues);
-                return new CcMovie(id, Text(r, 1), Text(r, 2), Int(r, 3) ?? -1, Year(r, 4), refs, groupList, history, Tags(row), score, Join(issues));
+                return new CcMovie(id, Text(r, 1), Text(r, 2), Int(r, 3) ?? -1, Year(r, 4), refs, groupList, animeSeasons, versions, history, Tags(row), score, Join(issues));
             });
             cancellationToken.ThrowIfCancellationRequested();
 
-            var series = Query(main, "SELECT ID, NAME, ONLINEREF, GROUPS FROM SERIES", r =>
+            var showStatus = info.MainVersion >= ShowStatusVersion ? "SHOWSTATUS" : "NULL";
+            var series = Query(main, $"SELECT ID, NAME, ONLINEREF, GROUPS, SPECIALVERSION, {showStatus} FROM SERIES", r =>
             {
                 var id = Text(r, 0);
                 var row = Take(userSeries, id);
                 var issues = new List<string>();
                 var refs = ParseRefs(Text(r, 2), issues);
                 var groupList = ParseGroups(Text(r, 3), issues);
+                var versions = ParseStrings("SPECIALVERSION", Text(r, 4), issues);
+                var status = ParseShowStatus(r, 5, issues);
                 var score = ParseScore(row, issues);
-                return new CcSeries(id, Text(r, 1), refs, groupList, Tags(row), score, Join(issues));
+                return new CcSeries(id, Text(r, 1), refs, groupList, versions, status, Tags(row), score, Join(issues));
             });
 
-            var seasons = Query(main, "SELECT ID, SERIESID, NAME, SEASONYEAR, ONLINEREF FROM SEASONS", r =>
+            var seasons = Query(main, "SELECT ID, SERIESID, NAME, SEASONYEAR, ONLINEREF, ANIMESEASON FROM SEASONS", r =>
             {
                 var id = Text(r, 0);
                 var row = Take(userSeasons, id);
                 var issues = new List<string>();
                 var refs = ParseRefs(Text(r, 4), issues);
+                var animeSeasons = ParseStrings("ANIMESEASON", Text(r, 5), issues);
                 var score = ParseScore(row, issues);
-                return new CcSeason(id, Text(r, 1), Text(r, 2), Year(r, 3), refs, score, Join(issues));
+                return new CcSeason(id, Text(r, 1), Text(r, 2), Year(r, 3), refs, animeSeasons, score, Join(issues));
             });
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -175,6 +183,32 @@ public static class CcReader
         }
 
         return groups;
+    }
+
+    private static IReadOnlyList<string> ParseStrings(string column, string json, List<string> issues)
+    {
+        if (!CcStringList.TryParse(json, out var values))
+        {
+            issues.Add($"{column} {json} does not parse");
+        }
+
+        return values;
+    }
+
+    private static CcShowStatus ParseShowStatus(SqliteDataReader reader, int ordinal, List<string> issues)
+    {
+        if (reader.IsDBNull(ordinal))
+        {
+            return CcShowStatus.Unknown;
+        }
+
+        if (Int(reader, ordinal) is { } value && Enum.IsDefined((CcShowStatus)value))
+        {
+            return (CcShowStatus)value;
+        }
+
+        issues.Add($"SHOWSTATUS {Text(reader, ordinal)} is not a jClipCorn show status");
+        return CcShowStatus.Unknown;
     }
 
     private static string? Join(List<string> issues) => issues.Count == 0 ? null : string.Join("; ", issues);

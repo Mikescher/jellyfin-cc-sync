@@ -12,6 +12,13 @@ public sealed record SyncOptions(
     bool RatingTags,
     bool GroupTags,
     bool GroupTagsIncludeParents,
+    bool AnimeSeasonTags,
+    bool WatchLaterTags,
+    bool WatchAgainTags,
+    bool WatchCombinedTags,
+    bool ShowStatusTags,
+    bool VersionTags,
+    bool ResetWatchLaterOnWatch,
     IReadOnlySet<CcKind> RatingKinds,
     TimeZoneInfo Zone,
     TimeOnly DateOnlyTime)
@@ -48,6 +55,13 @@ public sealed record SyncOptions(
             config.RatingTagsEnabled,
             config.GroupTagsEnabled,
             config.GroupTagsIncludeParents,
+            config.AnimeSeasonTagsEnabled,
+            config.WatchLaterTagsEnabled,
+            config.WatchAgainTagsEnabled,
+            config.WatchCombinedTagsEnabled,
+            config.ShowStatusTagsEnabled,
+            config.VersionTagsEnabled,
+            config.ResetWatchLaterOnWatch,
             kinds,
             zone,
             dateOnlyTime);
@@ -118,11 +132,7 @@ public static class DesiredStateBuilder
 
             if (history is not null)
             {
-                foreach (var entry in overlay.GetValueOrDefault(element.Id) ?? [])
-                {
-                    history = history.Add(entry, out _);
-                }
-
+                history = WithOverlay(history, element.Id, overlay);
                 played = options.SyncPlayed ? history.IsViewed : null;
                 playCount = options.SyncPlayCount ? history.Count : null;
                 ownsLastPlayed = options.SyncLastPlayed;
@@ -132,13 +142,23 @@ public static class DesiredStateBuilder
             var rated = options.RatingKinds.Contains(element.Kind);
             bool? favorite = options.SyncFavorites && rated ? options.FavoriteScores.Contains(element.Score.Stored) : null;
 
-            result.Add(new DesiredItem(item, element, played, playCount, ownsLastPlayed, lastPlayed, favorite, Tags(library, element, rated, options)));
+            result.Add(new DesiredItem(item, element, played, playCount, ownsLastPlayed, lastPlayed, favorite, Tags(library, element, rated, overlay, options)));
         }
 
         return result;
     }
 
-    private static HashSet<string> Tags(CcLibrary library, CcElement element, bool rated, SyncOptions options)
+    private static CcViewedHistory WithOverlay(CcViewedHistory history, string id, Dictionary<string, List<CcViewedEntry>> overlay)
+    {
+        foreach (var entry in overlay.GetValueOrDefault(id) ?? [])
+        {
+            history = history.Add(entry, out _);
+        }
+
+        return history;
+    }
+
+    private static HashSet<string> Tags(CcLibrary library, CcElement element, bool rated, Dictionary<string, List<CcViewedEntry>> overlay, SyncOptions options)
     {
         var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -169,7 +189,80 @@ public static class DesiredStateBuilder
             }
         }
 
+        if (options.AnimeSeasonTags)
+        {
+            var seasons = element switch
+            {
+                CcMovie movie => movie.AnimeSeasons,
+                CcSeason season => season.AnimeSeasons,
+                CcSeries series => library.SeasonsOf(series).SelectMany(s => s.AnimeSeasons),
+                _ => [],
+            };
+
+            tags.UnionWith(seasons.Select(TagSlug.AnimeSeasonTag).OfType<string>());
+        }
+
+        if (options.VersionTags)
+        {
+            var versions = element switch
+            {
+                CcMovie movie => movie.SpecialVersions,
+                CcSeries series => series.SpecialVersions,
+                _ => [],
+            };
+
+            tags.UnionWith(versions.Select(TagSlug.VersionTag).OfType<string>());
+        }
+
+        if (options.ShowStatusTags && element is CcSeries { ShowStatus: var status } && TagSlug.ShowStatusTag(status) is { } statusTag)
+        {
+            tags.Add(statusTag);
+        }
+
+        if ((options.WatchLaterTags || options.WatchAgainTags || options.WatchCombinedTags) && WatchLater(library, element, overlay, options) is { } viewed)
+        {
+            if (options.WatchCombinedTags)
+            {
+                tags.Add(TagSlug.WatchCombined);
+            }
+
+            if (viewed ? options.WatchAgainTags : options.WatchLaterTags)
+            {
+                tags.Add(viewed ? TagSlug.WatchAgain : TagSlug.WatchLater);
+            }
+        }
+
         return tags;
+    }
+
+    /// <summary>
+    /// Null without jClipCorn's "Watch later" tag, else whether the element counts as viewed
+    /// (a series only when every episode is), which is how jClipCorn picks its "again" icon. A
+    /// pending watch that will remove the tag on write (<c>ResetWatchLaterOnWatch</c>) counts as
+    /// removed already.
+    /// </summary>
+    private static bool? WatchLater(CcLibrary library, CcElement element, Dictionary<string, List<CcViewedEntry>> overlay, SyncOptions options)
+    {
+        switch (element)
+        {
+            case CcMovie movie when movie.Tags.Contains(CcTagList.WatchLater):
+                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(movie.Id) ? null : WithOverlay(movie.History, movie.Id, overlay).IsViewed;
+
+            case CcEpisode episode when episode.Tags.Contains(CcTagList.WatchLater):
+                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(episode.Id) ? null : WithOverlay(episode.History, episode.Id, overlay).IsViewed;
+
+            case CcSeries series when series.Tags.Contains(CcTagList.WatchLater):
+                var episodes = library.EpisodesOf(series).ToList();
+                if (options.ResetWatchLaterOnWatch && episodes.Any(e => overlay.ContainsKey(e.Id)))
+                {
+                    return null;
+                }
+
+                return episodes.Count > 0 && episodes.All(e => WithOverlay(e.History, e.Id, overlay).IsViewed);
+
+            default:
+                return null;
+        }
     }
 
     /// <summary>

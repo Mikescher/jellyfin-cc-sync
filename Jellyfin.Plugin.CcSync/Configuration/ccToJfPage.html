@@ -1,0 +1,118 @@
+<div id="ccSyncCcToJfPage" data-role="page" class="page type-interior pluginConfigurationPage withTabs"
+     data-controller="__plugin/CcSyncCcToJf.js">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="ccSyncCcToJfForm">
+
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">jClipCorn → Jellyfin</h2>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="SyncEnabled" />
+                        <span>Sync from jClipCorn (task "Sync jClipCorn → Jellyfin", every 30 minutes by default)</span>
+                    </label>
+
+                    <div class="fieldDescription" style="margin: .5em 0;">Owned watch fields (jClipCorn overwrites them):</div>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="SyncPlayed" /><span>Played</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="SyncPlayCount" /><span>Play count</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="SyncLastPlayed" /><span>Last played date</span></label>
+                </div>
+
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Favourites and ratings</h2>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="SyncFavorites" />
+                        <span>Favourites from the jClipCorn score</span>
+                    </label>
+                    <div class="fieldDescription" style="margin: .5em 0;">Scores that mean favourite:</div>
+                    <div id="ccSyncFavoriteScores" class="checkboxList" style="margin-bottom: 1em;"></div>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="RatingTagsEnabled" />
+                        <span>Rating tags (<code>jcc-rating-masterpiece</code>, …)</span>
+                    </label>
+
+                    <div class="fieldDescription" style="margin: .5em 0;">Favourites and rating tags apply to:</div>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="ApplyRatingsToMovies" /><span>Movies</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="ApplyRatingsToSeries" /><span>Series</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="ApplyRatingsToSeasons" /><span>Seasons</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="ApplyRatingsToEpisodes" /><span>Episodes</span></label>
+                </div>
+
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Tags</h2>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="GroupTagsEnabled" />
+                        <span>Group tags for movies and series (<code>jcc-mcu</code>, …)</span>
+                    </label>
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="GroupTagsIncludeParents" />
+                        <span>Also tag the parent groups</span>
+                    </label>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="AnimeSeasonTagsEnabled" />
+                        <span>Anime season tags for movies, seasons and series (<code>jcc-anime-summer-2016</code>, …)</span>
+                    </label>
+                    <div class="fieldDescription" style="margin-bottom: 1em;">A series gets the anime seasons of all its seasons.</div>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="VersionTagsEnabled" />
+                        <span>Version tags for movies and series (<code>jcc-version-directors-cut</code>, …)</span>
+                    </label>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="ShowStatusTagsEnabled" />
+                        <span>Show status tags for series (<code>jcc-status-unfinished</code>, <code>-finished</code>, <code>-cancelled</code>)</span>
+                    </label>
+
+                    <div class="fieldDescription" style="margin: .5em 0;">jClipCorn's "Watch later" tag on movies, series and episodes becomes:</div>
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="WatchLaterTagsEnabled" />
+                        <span><code>jcc-watch-later</code> while not viewed (a series: not every episode viewed)</span>
+                    </label>
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="WatchAgainTagsEnabled" />
+                        <span><code>jcc-watch-again</code> once viewed</span>
+                    </label>
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="WatchCombinedTagsEnabled" />
+                        <span><code>jcc-watch-combined</code> in both cases</span>
+                    </label>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="LockTagsField" />
+                        <span>Lock the Tags field of tagged items</span>
+                    </label>
+                    <div class="fieldDescription">Protects the tags from "Replace all metadata" and Identify, but also freezes TMDb keyword tags.</div>
+                </div>
+
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Safety</h2>
+
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="DryRun" />
+                        <span>Dry run: plan and record, apply nothing</span>
+                    </label>
+
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="MaxChangesPerRun" label="Changed items per run without confirmation" min="0" step="1" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="MaxUnwatchPerRun" label="Un-watched items per run without confirmation" min="0" step="1" />
+                        <div class="fieldDescription">A run above either limit stops before applying and waits on the Status page. The first sync always does.</div>
+                    </div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block">
+                        <span>Save</span>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>

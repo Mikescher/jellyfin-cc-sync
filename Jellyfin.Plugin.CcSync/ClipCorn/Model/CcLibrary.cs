@@ -12,6 +12,8 @@ public sealed class CcLibrary
     private readonly Dictionary<string, CcGroup> _groups;
     private readonly Dictionary<string, CcSeason> _seasons;
     private readonly Dictionary<string, CcSeries> _series;
+    private readonly ILookup<string, CcSeason> _seasonsBySeries;
+    private readonly ILookup<string, CcEpisode> _episodesBySeason;
 
     public CcLibrary(
         CcDatabaseInfo info,
@@ -38,6 +40,8 @@ public sealed class CcLibrary
         _groups = groups.GroupBy(g => g.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _seasons = seasons.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         _series = series.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        _seasonsBySeries = seasons.ToLookup(s => s.SeriesId, StringComparer.OrdinalIgnoreCase);
+        _episodesBySeason = episodes.ToLookup(e => e.SeasonId, StringComparer.OrdinalIgnoreCase);
     }
 
     public CcDatabaseInfo Info { get; }
@@ -66,6 +70,12 @@ public sealed class CcLibrary
     public CcSeries? SeriesOf(CcSeason season) => _series.GetValueOrDefault(season.SeriesId);
 
     public CcSeries? SeriesOf(CcEpisode episode) => SeasonOf(episode) is { } season ? SeriesOf(season) : null;
+
+    public IEnumerable<CcSeason> SeasonsOf(CcSeries series) => _seasonsBySeries[series.Id];
+
+    public IEnumerable<CcEpisode> EpisodesOf(CcSeason season) => _episodesBySeason[season.Id];
+
+    public IEnumerable<CcEpisode> EpisodesOf(CcSeries series) => SeasonsOf(series).SelectMany(EpisodesOf);
 
     /// <summary>The parent chain of a group, nearest first, without the group itself.</summary>
     public IReadOnlyList<string> AncestorsOf(string group)

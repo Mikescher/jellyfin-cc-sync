@@ -84,7 +84,7 @@ export default function (view) {
     }
 
     view.addEventListener('viewshow', function () {
-        setupTabs(view, 3);
+        setupTabs(view, 'CcSyncHistory');
         load();
     });
 

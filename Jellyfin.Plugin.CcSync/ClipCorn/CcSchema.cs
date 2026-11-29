@@ -12,7 +12,7 @@ public sealed class CcSchemaException(string message) : Exception(message);
 /// </summary>
 public static class CcSchema
 {
-    /// <summary>39 only adds <c>SERIES.SHOWSTATUS</c>, which the plugin neither reads nor writes.</summary>
+    /// <summary>39 only adds <c>SERIES.SHOWSTATUS</c>, read when present.</summary>
     public const int MinMainVersion = 38;
     public const int MaxMainVersion = 39;
     public const int SupportedUserVersion = 4;

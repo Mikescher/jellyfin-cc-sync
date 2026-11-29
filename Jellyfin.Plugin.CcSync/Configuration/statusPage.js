@@ -179,7 +179,7 @@ export default function (view) {
     }
 
     view.addEventListener('viewshow', function () {
-        setupTabs(view, 1);
+        setupTabs(view, 'CcSyncStatus');
         load();
         stop();
         timer = setInterval(load, refreshMs);

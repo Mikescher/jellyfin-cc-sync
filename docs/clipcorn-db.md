@@ -106,9 +106,9 @@ Main DB (`database/driver/DatabaseStructure.java`):
 
 | Table | Columns used |
 |---|---|
-| `MOVIES` | `ID`, `NAME`, `ZYKLUS`, `ZYKLUSNUMBER`, `MOVIEYEAR` (nullable), `ONLINEREF`, `GROUPS`, `ADDDATE` |
-| `SERIES` | `ID`, `NAME`, `ONLINEREF`, `GROUPS` |
-| `SEASONS` | `ID`, `SERIESID`, `NAME`, `SEASONYEAR` (nullable), `ONLINEREF` |
+| `MOVIES` | `ID`, `NAME`, `ZYKLUS`, `ZYKLUSNUMBER`, `MOVIEYEAR` (nullable), `ONLINEREF`, `GROUPS`, `ANIMESEASON`, `SPECIALVERSION`, `ADDDATE` |
+| `SERIES` | `ID`, `NAME`, `ONLINEREF`, `GROUPS`, `SPECIALVERSION`, `SHOWSTATUS` (schema 39+) |
+| `SEASONS` | `ID`, `SERIESID`, `NAME`, `SEASONYEAR` (nullable), `ONLINEREF`, `ANIMESEASON` |
 | `EPISODES` | `ID`, `SEASONID`, `EPISODE`, `NAME` |
 | `GROUPS` | `NAME` (PK), `PARENTGROUP` (`''` = none) |
 | `INFO` | `IKEY`/`IVALUE`: `VERSION_DB`, `DATABASE_UNIVERSALLY_UNIQUE_IDENTIFIER` |
@@ -199,7 +199,10 @@ UI: from the movie; for an episode from the episode **and** its series
 setting `ResetWatchLaterOnWatch` (default on); it does not read jClipCorn's
 `PROP_MAINFRAME_AUTOMATICRESETWATCHLATER`.
 
-Full list (not synced to Jellyfin): 0 Low Quality, 1 Missing Time, 2 Broken File, 3 Watch later,
+Tag 3 also becomes the plugin's `jcc-watch-*` tags (`sync-semantics.md`); jClipCorn shows it as
+"watch later", "watch again" or "continue watching" depending on the viewed state.
+
+Full list (others not synced to Jellyfin): 0 Low Quality, 1 Missing Time, 2 Broken File, 3 Watch later,
 4 Wrong Language, 5 Watch never, 6 CamRip, 7 MicDubbed, 8 Cancelled (series).
 
 ## User score (userdata `SCORE`)
@@ -227,6 +230,17 @@ On MOVIES, SERIES, SEASONS, EPISODES (`columnTypes/CCUserScore.java:13-20`). The
   older versions dropped such names silently. The plugin drops them and tags the valid ones.
 - `GROUPS` table: `NAME`, `ORDERING`, `COLOR`, `SERIALIZE`, `PARENTGROUP` (`''` = root, max
   depth 6), `VISIBLE` (cover drawing only).
+
+## Anime season, special version, show status
+
+- `ANIMESEASON` (main MOVIES, SEASONS) and `SPECIALVERSION` (main MOVIES, SERIES) are
+  `columnTypes/CCStringList.java`: a JSON array of free-text strings, stored as `''` when empty,
+  e.g. `["Summer 2016"]` (MAL's "premiered" value: `Winter|Spring|Summer|Fall <year>`) or
+  `["Director's Cut"]`. jClipCorn fails to load a value that is not such an array; the plugin
+  marks the element as a problem.
+- `SHOWSTATUS` (main SERIES, added by migration 38 → 39, `TINYINT NOT NULL DEFAULT 0`):
+  `columnTypes/CCTVShowStatus.java`, 0 Unknown, 1 Unfinished, 2 Finished, 3 Cancelled. Set by the
+  user; TMDb only gives a hint. Schema 38 has no such column; the plugin reads Unknown.
 
 ## Online references
 

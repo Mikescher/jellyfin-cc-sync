@@ -20,6 +20,7 @@ updates.
 | Favourite | CC → JF | CC score |
 | `jcc-rating-*` tags | CC → JF | CC score |
 | `jcc-<group>` tags | CC → JF | CC groups |
+| `jcc-anime-*`, `jcc-version-*`, `jcc-status-*`, `jcc-watch-*` tags | CC → JF | CC anime season, special version, show status, "Watch later" tag |
 | Resume position, audio/subtitle choice, JF user rating, non-`jcc-` tags | untouched | Jellyfin |
 
 ## Matching
@@ -98,11 +99,29 @@ Applies to the kinds enabled in `ApplyRatingsTo` (default: movies, series, seaso
   "No Rating".
 - Group tags (movies and series): `jcc-<slug(group)>` for every group of the element; with
   `GroupTagsIncludeParents` also for every ancestor group.
-- Slug: lower-case invariant, whitespace runs → `-`, `-` runs collapsed, leading/trailing `-`
-  trimmed (`Star Wars` → `star-wars`, `MCU` → `mcu`). Group names are restricted to
-  `[A-Za-z0-9\-_ ]` by jClipCorn, so nothing else needs escaping.
-- Collisions (two groups with the same slug, or a group slug starting with `rating-`) are merged
-  into one tag and reported as a warning.
+- Anime season tags (`AnimeSeasonTagsEnabled`): `jcc-anime-<slug>` for every entry of
+  `ANIMESEASON` (`Summer 2016` → `jcc-anime-summer-2016`) on movies and seasons; a series gets
+  those of all its seasons.
+- Version tags (`VersionTagsEnabled`): `jcc-version-<slug>` for every entry of `SPECIALVERSION`
+  on movies and series (`Director's Cut` → `jcc-version-directors-cut`).
+- Show status tag (`ShowStatusTagsEnabled`, series, main schema 39+): `jcc-status-unfinished`,
+  `-finished`, `-cancelled`; none for Unknown.
+- Watch tags, from jClipCorn's tag 3 "Watch later" on movies, series and episodes, following the
+  icon jClipCorn draws (`database/util/ExtendedViewedState.java`):
+
+  | Element | `jcc-watch-later` (`WatchLaterTagsEnabled`) | `jcc-watch-again` (`WatchAgainTagsEnabled`) |
+  |---|---|---|
+  | Movie, episode | history empty | history not empty |
+  | Series | not every episode viewed (also partially viewed, jClipCorn's "continue") | every episode viewed |
+
+  `jcc-watch-combined` (`WatchCombinedTagsEnabled`) is set whenever tag 3 is. Pending watches
+  count as viewed; with `ResetWatchLaterOnWatch` a pending watch of the element (for a series: of
+  any of its episodes) counts as the tag being removed already, as the flush will remove it.
+- Slug: lower-case invariant; letters, digits and `_` kept, apostrophes dropped, every other run
+  of characters → one `-`, no leading/trailing `-` (`Star Wars` → `star-wars`, `MCU` → `mcu`).
+- Collisions (two groups with the same slug, or a group slug inside a generated namespace:
+  `rating-`, `anime-`, `version-`, `status-`, `watch-`) are merged into one tag and reported as a
+  warning.
 
 Tag ownership: **every tag starting with `jcc-` (case-insensitive) belongs to the plugin**, on
 every Movie/Series/Season/Episode in the selected libraries. Per item, desired set `D` vs actual

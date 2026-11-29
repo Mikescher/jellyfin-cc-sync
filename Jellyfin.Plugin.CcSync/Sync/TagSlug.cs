@@ -13,11 +13,28 @@ public static class TagSlug
 
     public const string RatingPrefix = Prefix + "rating-";
 
+    public const string AnimeSeasonPrefix = Prefix + "anime-";
+
+    public const string VersionPrefix = Prefix + "version-";
+
+    public const string ShowStatusPrefix = Prefix + "status-";
+
+    public const string WatchPrefix = Prefix + "watch-";
+
+    public const string WatchLater = WatchPrefix + "later";
+
+    public const string WatchAgain = WatchPrefix + "again";
+
+    public const string WatchCombined = WatchPrefix + "combined";
+
+    /// <summary>Prefixes of the generated tags; a group tag starting with one of them is reported.</summary>
+    private static readonly string[] ReservedPrefixes = [RatingPrefix, AnimeSeasonPrefix, VersionPrefix, ShowStatusPrefix, WatchPrefix];
+
     public static bool IsOwned(string tag) => tag.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Lower-case, whitespace runs and '-' runs become one '-', no leading or trailing '-'.
-    /// jClipCorn restricts group names to <c>[A-Za-z0-9\-_ ]</c>, so nothing else needs escaping.
+    /// Lower-case; letters, digits and '_' are kept, apostrophes dropped, every other run of
+    /// characters becomes one '-', no leading or trailing '-'.
     /// </summary>
     public static string Slugify(string value)
     {
@@ -26,7 +43,12 @@ public static class TagSlug
 
         foreach (var c in value)
         {
-            if (char.IsWhiteSpace(c) || c == '-')
+            if (c is '\'' or '’' or '‘' or '`')
+            {
+                continue;
+            }
+
+            if (!char.IsLetterOrDigit(c) && c != '_')
             {
                 pendingDash = builder.Length > 0;
                 continue;
@@ -48,15 +70,24 @@ public static class TagSlug
     public static string? RatingTag(CcScore score) => score.IsRated ? RatingPrefix + score.Slug : null;
 
     /// <summary>The tag of a group, or null when the name has nothing left to slug.</summary>
-    public static string? GroupTag(string group)
+    public static string? GroupTag(string group) => Prefixed(Prefix, group);
+
+    public static string? AnimeSeasonTag(string season) => Prefixed(AnimeSeasonPrefix, season);
+
+    public static string? VersionTag(string version) => Prefixed(VersionPrefix, version);
+
+    /// <summary>The tag of a show status, or null for "Unknown".</summary>
+    public static string? ShowStatusTag(CcShowStatus status) => status switch
     {
-        var slug = Slugify(group);
-        return slug.Length == 0 ? null : Prefix + slug;
-    }
+        CcShowStatus.Unfinished => ShowStatusPrefix + "unfinished",
+        CcShowStatus.Finished => ShowStatusPrefix + "finished",
+        CcShowStatus.Cancelled => ShowStatusPrefix + "cancelled",
+        _ => null,
+    };
 
     /// <summary>
-    /// Groups whose tags coincide with another group's or with a rating tag. Such tags are simply
-    /// shared; the result is only reported.
+    /// Groups whose tags coincide with another group's or fall into the namespace of a generated
+    /// tag. Such tags are simply shared; the result is only reported.
     /// </summary>
     public static IReadOnlyList<string> FindCollisions(IEnumerable<string> groupNames)
     {
@@ -82,14 +113,22 @@ public static class TagSlug
                 warnings.Add($"Groups {names} share the tag {clash.Key}.");
             }
 
-            if (clash.Key.StartsWith(RatingPrefix, StringComparison.OrdinalIgnoreCase))
+            if (ratingTags.Contains(clash.Key))
             {
-                warnings.Add(ratingTags.Contains(clash.Key)
-                    ? $"Group {names} shares the tag {clash.Key} with a rating."
-                    : $"Group {names} uses the rating tag prefix: {clash.Key}.");
+                warnings.Add($"Group {names} shares the tag {clash.Key} with a rating.");
+            }
+            else if (ReservedPrefixes.FirstOrDefault(p => clash.Key.StartsWith(p, StringComparison.OrdinalIgnoreCase)) is { } prefix)
+            {
+                warnings.Add($"Group {names} uses the prefix {prefix} of generated tags: {clash.Key}.");
             }
         }
 
         return warnings;
+    }
+
+    private static string? Prefixed(string prefix, string value)
+    {
+        var slug = Slugify(value);
+        return slug.Length == 0 ? null : prefix + slug;
     }
 }

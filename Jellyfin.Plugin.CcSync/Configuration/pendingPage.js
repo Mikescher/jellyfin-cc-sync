@@ -71,7 +71,7 @@ export default function (view) {
     }
 
     view.addEventListener('viewshow', function () {
-        setupTabs(view, 2);
+        setupTabs(view, 'CcSyncPending');
         load();
     });
 

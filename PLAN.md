@@ -203,6 +203,10 @@ Singletons: `StateDb`, `PendingStore`, `HistoryStore`, `RunStore`, `SessionTrack
 | | `RatingTagsEnabled` | on | `jcc-rating-<label>` |
 | | `GroupTagsEnabled` | on | `jcc-<group>` |
 | | `GroupTagsIncludeParents` | off | Also tag ancestor groups |
+| | `AnimeSeasonTagsEnabled` | on | `jcc-anime-<season>` (movies, seasons; series: union of their seasons) |
+| | `VersionTagsEnabled` | on | `jcc-version-<special version>` (movies, series) |
+| | `ShowStatusTagsEnabled` | on | `jcc-status-unfinished/finished/cancelled` (series) |
+| | `WatchLaterTagsEnabled` / `WatchAgainTagsEnabled` / `WatchCombinedTagsEnabled` | on | CC tag 3 → `jcc-watch-later` (not viewed), `jcc-watch-again` (viewed), `jcc-watch-combined` (either) |
 | | `ApplyRatingsTo` | movies, series, seasons, episodes | Kinds that get favourites and rating tags |
 | | `LockTagsField` | off | Add `MetadataField.Tags` to locked fields of tagged items |
 | Safety | `DryRun` | off | Plan and record, apply nothing |
@@ -285,9 +289,13 @@ controller.
 One menu entry (`CcSync`, icon `sync`); the others are tabs set with `LibraryMenu.setTabs`, with
 the same fallback tab bar as watchnotify.
 
-- **Settings** — the groups of §5; sync user dropdown and library checkboxes fed from
-  `/Users` and `/Library/VirtualFolders`; favourite scores as labelled checkboxes; "Test ClipCorn
-  access" button with the probe result inline.
+- **Settings** — the jClipCorn, Jellyfin and History groups of §5; sync user dropdown and
+  library checkboxes fed from `/Users` and `/Library/VirtualFolders`; "Test ClipCorn access"
+  button with the probe result inline.
+- **JF → CC** — the Write-back group.
+- **CC → JF** — the Sync and Safety groups; favourite scores as labelled checkboxes.
+
+Each settings tab saves only its own fields onto a freshly loaded configuration.
 - **Status** — health (directory, lock holder + heartbeat age, versions, DUUID), last sync and
   flush with outcome, pending count, buttons *Run sync now*, *Preview*, *Write pending now*;
   when a plan is stored: change table (item, field, old → new) with *Apply*; match report

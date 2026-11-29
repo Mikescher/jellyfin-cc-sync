@@ -16,8 +16,9 @@ before touching a component.
   engines `SyncEngine` (CC → JF) and `FlushEngine` (JF → CC) share one `SyncGate`.
 - `Jellyfin/` (`JfIndex`, `JfApplier`, `JfItems`), `Watch/` (`WatchEntryPoint`,
   `SessionTracker`), `Tasks/`, `State/` (`state.db`), `Api/` (controller, `StatusService`).
-- `Configuration/`: settings, status, pending, history pages; `common.js` is imported by the
-  others as `./configurationpage?name=CcSyncCommon.js`.
+- `Configuration/`: settings, JF → CC, CC → JF, status, pending, history pages; `common.js`
+  (tabs, `bindConfigForm`) is imported by the others as `./configurationpage?name=CcSyncCommon.js`.
+  Each settings tab saves only its own fields.
 
 ## Identity
 - Display name `jellyfin-cc-sync`, assembly/namespace `Jellyfin.Plugin.CcSync`, GUID

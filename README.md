@@ -52,6 +52,10 @@ that are still waiting to be written:
 | Favourite | user score in a configurable set (default: Favourite, Masterpiece) |
 | `jcc-rating-<label>` | user score, e.g. `jcc-rating-masterpiece` |
 | `jcc-<group>` | groups of movies and series, e.g. `jcc-mcu` |
+| `jcc-anime-<season>` | anime season of movies and seasons (series: of all their seasons), e.g. `jcc-anime-summer-2016` |
+| `jcc-version-<version>` | special version of movies and series, e.g. `jcc-version-directors-cut` |
+| `jcc-status-<status>` | show status of series: `unfinished`, `finished`, `cancelled` |
+| `jcc-watch-later` / `-again` / `-combined` | "Watch later" on a not yet / already viewed element, and on either |
 
 Every tag starting with `jcc-` belongs to the plugin: it is added or removed to match jClipCorn,
 other tags are never touched. Tags are library-wide in Jellyfin, so every user sees them; watch
@@ -111,7 +115,10 @@ and *Write pending watches to jClipCorn* (5 min) under Dashboard → Scheduled T
 
 ## Pages
 
-- **Settings** — configuration and a *Test ClipCorn access* button.
+- **Settings** — jClipCorn access, sync user, libraries, history retention and a *Test ClipCorn
+  access* button.
+- **JF → CC** — how Jellyfin watches are detected and written back.
+- **CC → JF** — which fields and tags the sync owns, and the change guard.
 - **Status** — lock state, last runs, pending count, match report, preview and *Apply* for
   guarded runs, *Run now* buttons.
 - **Pending** — queued watches with retry and discard.

@@ -54,11 +54,15 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             MenuIcon = "sync",
         };
 
+        yield return Page("CcSyncJfToCc", prefix + "jfToCcPage.html");
+        yield return Page("CcSyncCcToJf", prefix + "ccToJfPage.html");
         yield return Page("CcSyncStatus", prefix + "statusPage.html");
         yield return Page("CcSyncPending", prefix + "pendingPage.html");
         yield return Page("CcSyncHistory", prefix + "historyPage.html");
 
         yield return Page("CcSync.js", prefix + "settingsPage.js");
+        yield return Page("CcSyncJfToCc.js", prefix + "jfToCcPage.js");
+        yield return Page("CcSyncCcToJf.js", prefix + "ccToJfPage.js");
         yield return Page("CcSyncStatus.js", prefix + "statusPage.js");
         yield return Page("CcSyncPending.js", prefix + "pendingPage.js");
         yield return Page("CcSyncHistory.js", prefix + "historyPage.js");

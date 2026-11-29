@@ -25,6 +25,8 @@ public sealed record CcMovie(
     int? Year,
     CcOnlineRefs OnlineRefs,
     IReadOnlyList<string> Groups,
+    IReadOnlyList<string> AnimeSeasons,
+    IReadOnlyList<string> SpecialVersions,
     CcViewedHistory History,
     CcTagList Tags,
     CcScore Score,
@@ -39,6 +41,8 @@ public sealed record CcSeries(
     string Name,
     CcOnlineRefs OnlineRefs,
     IReadOnlyList<string> Groups,
+    IReadOnlyList<string> SpecialVersions,
+    CcShowStatus ShowStatus,
     CcTagList Tags,
     CcScore Score,
     string? Problem)
@@ -53,6 +57,7 @@ public sealed record CcSeason(
     string Name,
     int? Year,
     CcOnlineRefs OnlineRefs,
+    IReadOnlyList<string> AnimeSeasons,
     CcScore Score,
     string? Problem)
     : CcElement(Id, Name, Score, Problem)

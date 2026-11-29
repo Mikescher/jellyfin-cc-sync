@@ -14,6 +14,9 @@ public class TagSlugTests
     [InlineData("Lord_of_the_Rings", "lord_of_the_rings")]
     [InlineData("Phase 4", "phase-4")]
     [InlineData("-", "")]
+    [InlineData("Director's Cut", "directors-cut")]
+    [InlineData("Ungekürzte Fassung (4K)", "ungekürzte-fassung-4k")]
+    [InlineData("Summer 2016", "summer-2016")]
     public void Slugifies(string value, string expected)
     {
         Assert.Equal(expected, TagSlug.Slugify(value));
@@ -57,6 +60,26 @@ public class TagSlugTests
         Assert.Contains(warnings, w => w.Contains("\"Rating Favourite\"", StringComparison.Ordinal) && w.Contains("with a rating", StringComparison.Ordinal));
         Assert.Contains(warnings, w => w.Contains("\"Rating Things\"", StringComparison.Ordinal) && w.Contains("prefix", StringComparison.Ordinal));
         Assert.Contains(warnings, w => w.Contains("\"- -\"", StringComparison.Ordinal) && w.Contains("no usable tag", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void BuildsTheOtherTags()
+    {
+        Assert.Equal("jcc-anime-summer-2016", TagSlug.AnimeSeasonTag("Summer 2016"));
+        Assert.Equal("jcc-version-directors-cut", TagSlug.VersionTag("Director's Cut"));
+        Assert.Equal("jcc-status-cancelled", TagSlug.ShowStatusTag(CcShowStatus.Cancelled));
+        Assert.Null(TagSlug.ShowStatusTag(CcShowStatus.Unknown));
+        Assert.Null(TagSlug.VersionTag("  "));
+    }
+
+    [Fact]
+    public void ReportsGroupsInGeneratedNamespaces()
+    {
+        var warnings = TagSlug.FindCollisions(["Watch Later", "Anime Classics", "Watch"]);
+
+        Assert.Equal(2, warnings.Count);
+        Assert.Contains(warnings, w => w.Contains("\"Watch Later\"", StringComparison.Ordinal) && w.Contains("jcc-watch-", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.Contains("\"Anime Classics\"", StringComparison.Ordinal) && w.Contains("jcc-anime-", StringComparison.Ordinal));
     }
 
     [Fact]

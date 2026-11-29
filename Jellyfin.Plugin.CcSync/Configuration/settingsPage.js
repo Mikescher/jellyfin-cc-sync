@@ -1,25 +1,6 @@
-import { pluginId, escapeHtml, numberOr, setupTabs } from './configurationpage?name=CcSyncCommon.js';
+import { escapeHtml, numberOr, setupTabs, bindConfigForm } from './configurationpage?name=CcSyncCommon.js';
 
 const levelColors = { ok: '#52b54b', warn: '#e5a00d', error: '#cc3333' };
-
-// Stored score values in rank order; the stored value is not the rank (see docs/clipcorn-db.md).
-const scores = [
-    [5, 'Masterpiece'], [4, 'Favourite'], [3, 'Recommended'], [7, 'Average'],
-    [2, 'Not recommended'], [1, 'Bad'], [0, 'Crap']
-];
-
-const checkboxes = [
-    'WriteBackEnabled', 'ManualMarkCreatesPending', 'ResetWatchLaterOnWatch',
-    'SyncEnabled', 'SyncPlayed', 'SyncPlayCount', 'SyncLastPlayed', 'SyncFavorites',
-    'RatingTagsEnabled', 'GroupTagsEnabled', 'GroupTagsIncludeParents',
-    'ApplyRatingsToMovies', 'ApplyRatingsToSeries', 'ApplyRatingsToSeasons', 'ApplyRatingsToEpisodes',
-    'LockTagsField', 'DryRun', 'WriteToActivityLog'
-];
-
-const numbers = {
-    WatchedThreshold: 0.9, DedupMinutes: 60, StartCoalesceMinutes: 10,
-    MaxChangesPerRun: 100, MaxUnwatchPerRun: 20, HistoryRetentionDays: 0
-};
 
 // Jellyfin renders ids with or without dashes depending on the endpoint.
 function normalizeId(id) {
@@ -44,67 +25,28 @@ function renderLibraries(container, libraries, selected) {
 }
 
 export default function (view) {
-    const form = view.querySelector('#ccSyncSettingsForm');
     const probeResult = view.querySelector('#ccSyncProbeResult');
     const field = (id) => view.querySelector('#' + id);
 
-    function load() {
-        Dashboard.showLoadingMsg();
-        Promise.all([
-            ApiClient.getPluginConfiguration(pluginId),
+    const load = bindConfigForm(view, view.querySelector('#ccSyncSettingsForm'), {
+        checkboxes: ['WriteToActivityLog'],
+        numbers: { LockStaleMinutes: 180, BackupCount: 20, HistoryRetentionDays: 0 },
+        texts: { ClipCornDirectory: '', ClipCornTimeZone: '', DateOnlyTimeOfDay: '12:00' },
+        extra: () => Promise.all([
             ApiClient.getUsers(),
             ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Library/VirtualFolders'), dataType: 'json' })
-        ]).then(([config, users, libraries]) => {
-            field('ClipCornDirectory').value = config.ClipCornDirectory || '';
-            field('ClipCornTimeZone').value = config.ClipCornTimeZone || '';
-            field('DateOnlyTimeOfDay').value = config.DateOnlyTimeOfDay || '12:00';
-            field('LockStaleMinutes').value = config.LockStaleMinutes;
-            field('BackupCount').value = config.BackupCount;
-            field('HistoryComment').value = config.HistoryComment || '';
-
+        ]),
+        load(config, [users, libraries]) {
             renderUsers(field('SyncUserId'), users, config.SyncUserId);
             renderLibraries(view.querySelector('#ccSyncLibraries'), libraries || [], config.LibraryIds);
-
-            checkboxes.forEach((id) => { field(id).checked = !!config[id]; });
-            Object.keys(numbers).forEach((id) => { field(id).value = config[id]; });
-
-            const favourite = new Set(config.FavoriteScores || []);
-            view.querySelector('#ccSyncFavoriteScores').innerHTML = scores.map(([value, label]) =>
-                '<label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" class="ccSyncScore" data-score="' + value + '"'
-                + (favourite.has(value) ? ' checked' : '') + ' /><span>' + escapeHtml(label) + '</span></label>').join('');
-            Dashboard.hideLoadingMsg();
-        }).catch((err) => {
-            console.error('[CcSync] could not load the configuration', err);
-            Dashboard.hideLoadingMsg();
-        });
-    }
-
-    function save() {
-        Dashboard.showLoadingMsg();
-        ApiClient.getPluginConfiguration(pluginId).then((config) => {
-            config.ClipCornDirectory = field('ClipCornDirectory').value.trim();
-            config.ClipCornTimeZone = field('ClipCornTimeZone').value.trim();
-            config.DateOnlyTimeOfDay = field('DateOnlyTimeOfDay').value || '12:00';
-            config.LockStaleMinutes = numberOr(field('LockStaleMinutes'), 180);
-            config.BackupCount = numberOr(field('BackupCount'), 20);
-            config.HistoryComment = field('HistoryComment').value.trim();
-
+        },
+        save(config) {
             config.SyncUserId = field('SyncUserId').value;
             config.LibraryIds = Array.from(view.querySelectorAll('.ccSyncLibrary'))
                 .filter((el) => el.checked)
                 .map((el) => el.getAttribute('data-id'));
-
-            checkboxes.forEach((id) => { config[id] = field(id).checked; });
-            Object.keys(numbers).forEach((id) => { config[id] = numberOr(field(id), numbers[id]); });
-            config.FavoriteScores = Array.from(view.querySelectorAll('.ccSyncScore'))
-                .filter((el) => el.checked)
-                .map((el) => Number(el.getAttribute('data-score')));
-
-            ApiClient.updatePluginConfiguration(pluginId, config).then((result) => {
-                Dashboard.processPluginConfigurationUpdateResult(result);
-            });
-        });
-    }
+        }
+    });
 
     function renderProbe(response) {
         const checks = (response && response.Checks) || [];
@@ -135,14 +77,8 @@ export default function (view) {
 
     view.addEventListener('viewshow', function () {
         load();
-        setupTabs(view, 0);
+        setupTabs(view, 'CcSync');
     });
 
     view.querySelector('#ccSyncProbe').addEventListener('click', probe);
-
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        save();
-        return false;
-    });
 }
