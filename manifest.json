@@ -9,6 +9,14 @@
         "imageUrl": "https://raw.githubusercontent.com/Mikescher/jellyfin-cc-sync/master/assets/logo.png",
         "versions": [
             {
+                "version": "1.3.0.0",
+                "changelog": "jClipCorn's Watch later maps to three states like its icon: jcc-watch-later (not viewed), jcc-watch-continue (series partially viewed, new, own setting, default on) and jcc-watch-again (viewed), plus jcc-watch-combined.",
+                "targetAbi": "12.3.0.0",
+                "sourceUrl": "https://raw.githubusercontent.com/Mikescher/jellyfin-cc-sync/master/releases/jellyfin-cc-sync_1.3.0.0.zip",
+                "checksum": "937f7c3dd5fe4bfcfa7ed73142d69bd0",
+                "timestamp": "2026-11-29T01:38:45Z"
+            },
+            {
                 "version": "1.2.0.0",
                 "changelog": "More sync fields: anime season (jcc-anime-*), special version (jcc-version-*), show status (jcc-status-*) and jClipCorn's Watch later as jcc-watch-later / jcc-watch-again / jcc-watch-combined, each with its own setting (default on). The settings are split into the tabs Settings, JF \u2192 CC and CC \u2192 JF.",
                 "targetAbi": "12.3.0.0",
