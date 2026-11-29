@@ -127,7 +127,7 @@ public class PlannerTests
     [Fact]
     public void TagComparisonIgnoresCase()
     {
-        var item = Item(CcKind.Series, "Steins;Gate", Id("Steins;Gate"), "JCC-RATING-FAVOURITE", "Jcc-Watch-Later", "JCC-watch-combined");
+        var item = Item(CcKind.Series, "Steins;Gate", Id("Steins;Gate"), "JCC-RATING-FAVOURITE", "Jcc-Watch-Continue", "JCC-watch-combined");
         var actual = new Dictionary<Guid, JfUserData> { [item.Id] = new(false, 0, null, true) };
 
         Assert.Empty(Plan([item], actual).Changes);
@@ -209,7 +209,7 @@ public class PlannerTests
         var plan = Plan([movie, series, episode]);
 
         Assert.Equal(["jcc-watch-again", "jcc-watch-combined"], WatchTags(plan, movie));
-        Assert.Equal(["jcc-watch-combined", "jcc-watch-later"], WatchTags(plan, series));
+        Assert.Equal(["jcc-watch-combined", "jcc-watch-continue"], WatchTags(plan, series));
         Assert.Equal(["jcc-watch-combined", "jcc-watch-later"], WatchTags(plan, episode));
 
         var onlyCombined = Plan([movie, episode], options: Options(c =>
@@ -222,6 +222,28 @@ public class PlannerTests
 
         var noCombined = Plan([movie], options: Options(c => c.WatchCombinedTagsEnabled = false));
         Assert.Equal(["jcc-watch-again"], WatchTags(noCombined, movie));
+
+        var noContinue = Plan([series], options: Options(c => c.WatchContinueTagsEnabled = false));
+        Assert.Equal(["jcc-watch-combined"], WatchTags(noContinue, series));
+    }
+
+    [Theory]
+    [InlineData(false, "jcc-watch-again")]
+    [InlineData(true, "jcc-watch-later")]
+    public void ASeriesIsWatchLaterUntilAnEpisodeIsViewedAndAgainOnceAllAre(bool clearHistory, string expected)
+    {
+        // Every episode of KonoSuba is viewed in the fixture.
+        var library = FixtureLibrary.Load(f =>
+        {
+            f.Execute("ClipCornUserData.db", "INSERT INTO SERIES (ID, TAGS, SCORE, SCORECOMMENT) VALUES ('01a17a31-06db-7812-99d4-9318fe92f064', '[3]', 6, '') ON CONFLICT(ID) DO UPDATE SET TAGS = '[3]'");
+            if (clearHistory)
+            {
+                f.Execute("ClipCornUserData.db", "UPDATE EPISODES SET VIEWED_HISTORY = '[]'");
+            }
+        });
+        var series = Item(CcKind.Series, "KonoSuba", "01a17a31-06db-7812-99d4-9318fe92f064");
+
+        Assert.Equal(new[] { "jcc-watch-combined", expected }.Order(StringComparer.Ordinal), WatchTags(Plan([series], library: library), series));
     }
 
     [Fact]

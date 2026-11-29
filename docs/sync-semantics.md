@@ -109,10 +109,10 @@ Applies to the kinds enabled in `ApplyRatingsTo` (default: movies, series, seaso
 - Watch tags, from jClipCorn's tag 3 "Watch later" on movies, series and episodes, following the
   icon jClipCorn draws (`database/util/ExtendedViewedState.java`):
 
-  | Element | `jcc-watch-later` (`WatchLaterTagsEnabled`) | `jcc-watch-again` (`WatchAgainTagsEnabled`) |
-  |---|---|---|
-  | Movie, episode | history empty | history not empty |
-  | Series | not every episode viewed (also partially viewed, jClipCorn's "continue") | every episode viewed |
+  | Element | `jcc-watch-later` (`WatchLaterTagsEnabled`) | `jcc-watch-continue` (`WatchContinueTagsEnabled`) | `jcc-watch-again` (`WatchAgainTagsEnabled`) |
+  |---|---|---|---|
+  | Movie, episode | history empty | — | history not empty |
+  | Series | no episode viewed (or no episodes) | some but not all episodes viewed | every episode viewed |
 
   `jcc-watch-combined` (`WatchCombinedTagsEnabled`) is set whenever tag 3 is. Pending watches
   count as viewed; with `ResetWatchLaterOnWatch` a pending watch of the element (for a series: of

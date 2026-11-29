@@ -12,7 +12,7 @@ export default function (view) {
             'SyncEnabled', 'SyncPlayed', 'SyncPlayCount', 'SyncLastPlayed', 'SyncFavorites',
             'RatingTagsEnabled', 'ApplyRatingsToMovies', 'ApplyRatingsToSeries', 'ApplyRatingsToSeasons', 'ApplyRatingsToEpisodes',
             'GroupTagsEnabled', 'GroupTagsIncludeParents', 'AnimeSeasonTagsEnabled', 'VersionTagsEnabled', 'ShowStatusTagsEnabled',
-            'WatchLaterTagsEnabled', 'WatchAgainTagsEnabled', 'WatchCombinedTagsEnabled',
+            'WatchLaterTagsEnabled', 'WatchAgainTagsEnabled', 'WatchContinueTagsEnabled', 'WatchCombinedTagsEnabled',
             'LockTagsField', 'DryRun'
         ],
         numbers: { MaxChangesPerRun: 100, MaxUnwatchPerRun: 20 },

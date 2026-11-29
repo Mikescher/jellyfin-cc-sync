@@ -71,15 +71,19 @@
                     <div class="fieldDescription" style="margin: .5em 0;">jClipCorn's "Watch later" tag on movies, series and episodes becomes:</div>
                     <label class="checkboxContainer">
                         <input is="emby-checkbox" type="checkbox" id="WatchLaterTagsEnabled" />
-                        <span><code>jcc-watch-later</code> while not viewed (a series: not every episode viewed)</span>
+                        <span><code>jcc-watch-later</code> while not viewed (a series: no episode viewed)</span>
                     </label>
                     <label class="checkboxContainer">
                         <input is="emby-checkbox" type="checkbox" id="WatchAgainTagsEnabled" />
-                        <span><code>jcc-watch-again</code> once viewed</span>
+                        <span><code>jcc-watch-again</code> once viewed (a series: every episode viewed)</span>
+                    </label>
+                    <label class="checkboxContainer">
+                        <input is="emby-checkbox" type="checkbox" id="WatchContinueTagsEnabled" />
+                        <span><code>jcc-watch-continue</code> for a series with some episodes viewed</span>
                     </label>
                     <label class="checkboxContainer">
                         <input is="emby-checkbox" type="checkbox" id="WatchCombinedTagsEnabled" />
-                        <span><code>jcc-watch-combined</code> in both cases</span>
+                        <span><code>jcc-watch-combined</code> in every case</span>
                     </label>
 
                     <label class="checkboxContainer">

@@ -206,7 +206,7 @@ Singletons: `StateDb`, `PendingStore`, `HistoryStore`, `RunStore`, `SessionTrack
 | | `AnimeSeasonTagsEnabled` | on | `jcc-anime-<season>` (movies, seasons; series: union of their seasons) |
 | | `VersionTagsEnabled` | on | `jcc-version-<special version>` (movies, series) |
 | | `ShowStatusTagsEnabled` | on | `jcc-status-unfinished/finished/cancelled` (series) |
-| | `WatchLaterTagsEnabled` / `WatchAgainTagsEnabled` / `WatchCombinedTagsEnabled` | on | CC tag 3 → `jcc-watch-later` (not viewed), `jcc-watch-again` (viewed), `jcc-watch-combined` (either) |
+| | `WatchLaterTagsEnabled` / `WatchContinueTagsEnabled` / `WatchAgainTagsEnabled` / `WatchCombinedTagsEnabled` | on | CC tag 3 → `jcc-watch-later` (not viewed), `jcc-watch-continue` (series partially viewed), `jcc-watch-again` (viewed), `jcc-watch-combined` (any) |
 | | `ApplyRatingsTo` | movies, series, seasons, episodes | Kinds that get favourites and rating tags |
 | | `LockTagsField` | off | Add `MetadataField.Tags` to locked fields of tagged items |
 | Safety | `DryRun` | off | Plan and record, apply nothing |

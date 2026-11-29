@@ -55,7 +55,7 @@ that are still waiting to be written:
 | `jcc-anime-<season>` | anime season of movies and seasons (series: of all their seasons), e.g. `jcc-anime-summer-2016` |
 | `jcc-version-<version>` | special version of movies and series, e.g. `jcc-version-directors-cut` |
 | `jcc-status-<status>` | show status of series: `unfinished`, `finished`, `cancelled` |
-| `jcc-watch-later` / `-again` / `-combined` | "Watch later" on a not yet / already viewed element, and on either |
+| `jcc-watch-later` / `-continue` / `-again` / `-combined` | "Watch later" on a not yet viewed element / a partially viewed series / an already viewed element, and on any of them |
 
 Every tag starting with `jcc-` belongs to the plugin: it is added or removed to match jClipCorn,
 other tags are never touched. Tags are library-wide in Jellyfin, so every user sees them; watch

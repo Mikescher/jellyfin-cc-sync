@@ -15,6 +15,7 @@ public sealed record SyncOptions(
     bool AnimeSeasonTags,
     bool WatchLaterTags,
     bool WatchAgainTags,
+    bool WatchContinueTags,
     bool WatchCombinedTags,
     bool ShowStatusTags,
     bool VersionTags,
@@ -58,6 +59,7 @@ public sealed record SyncOptions(
             config.AnimeSeasonTagsEnabled,
             config.WatchLaterTagsEnabled,
             config.WatchAgainTagsEnabled,
+            config.WatchContinueTagsEnabled,
             config.WatchCombinedTagsEnabled,
             config.ShowStatusTagsEnabled,
             config.VersionTagsEnabled,
@@ -219,16 +221,23 @@ public static class DesiredStateBuilder
             tags.Add(statusTag);
         }
 
-        if ((options.WatchLaterTags || options.WatchAgainTags || options.WatchCombinedTags) && WatchLater(library, element, overlay, options) is { } viewed)
+        if (WatchLater(library, element, overlay, options) is { } state)
         {
             if (options.WatchCombinedTags)
             {
                 tags.Add(TagSlug.WatchCombined);
             }
 
-            if (viewed ? options.WatchAgainTags : options.WatchLaterTags)
+            var (enabled, tag) = state switch
             {
-                tags.Add(viewed ? TagSlug.WatchAgain : TagSlug.WatchLater);
+                WatchState.Again => (options.WatchAgainTags, TagSlug.WatchAgain),
+                WatchState.Continue => (options.WatchContinueTags, TagSlug.WatchContinue),
+                _ => (options.WatchLaterTags, TagSlug.WatchLater),
+            };
+
+            if (enabled)
+            {
+                tags.Add(tag);
             }
         }
 
@@ -236,20 +245,20 @@ public static class DesiredStateBuilder
     }
 
     /// <summary>
-    /// Null without jClipCorn's "Watch later" tag, else whether the element counts as viewed
-    /// (a series only when every episode is), which is how jClipCorn picks its "again" icon. A
-    /// pending watch that will remove the tag on write (<c>ResetWatchLaterOnWatch</c>) counts as
-    /// removed already.
+    /// Null without jClipCorn's "Watch later" tag, else the icon jClipCorn draws for it: "again"
+    /// when viewed, "continue" for a series with some but not all episodes viewed, else "later".
+    /// A pending watch that will remove the tag on write (<c>ResetWatchLaterOnWatch</c>) counts
+    /// as removed already.
     /// </summary>
-    private static bool? WatchLater(CcLibrary library, CcElement element, Dictionary<string, List<CcViewedEntry>> overlay, SyncOptions options)
+    private static WatchState? WatchLater(CcLibrary library, CcElement element, Dictionary<string, List<CcViewedEntry>> overlay, SyncOptions options)
     {
         switch (element)
         {
             case CcMovie movie when movie.Tags.Contains(CcTagList.WatchLater):
-                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(movie.Id) ? null : WithOverlay(movie.History, movie.Id, overlay).IsViewed;
+                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(movie.Id) ? null : Single(WithOverlay(movie.History, movie.Id, overlay).IsViewed);
 
             case CcEpisode episode when episode.Tags.Contains(CcTagList.WatchLater):
-                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(episode.Id) ? null : WithOverlay(episode.History, episode.Id, overlay).IsViewed;
+                return options.ResetWatchLaterOnWatch && overlay.ContainsKey(episode.Id) ? null : Single(WithOverlay(episode.History, episode.Id, overlay).IsViewed);
 
             case CcSeries series when series.Tags.Contains(CcTagList.WatchLater):
                 var episodes = library.EpisodesOf(series).ToList();
@@ -258,11 +267,23 @@ public static class DesiredStateBuilder
                     return null;
                 }
 
-                return episodes.Count > 0 && episodes.All(e => WithOverlay(e.History, e.Id, overlay).IsViewed);
+                var viewed = episodes.Count(e => WithOverlay(e.History, e.Id, overlay).IsViewed);
+                return viewed == 0 ? WatchState.Later
+                    : viewed == episodes.Count ? WatchState.Again
+                    : WatchState.Continue;
 
             default:
                 return null;
         }
+
+        static WatchState Single(bool viewed) => viewed ? WatchState.Again : WatchState.Later;
+    }
+
+    private enum WatchState
+    {
+        Later,
+        Again,
+        Continue,
     }
 
     /// <summary>

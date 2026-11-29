@@ -25,6 +25,8 @@ public static class TagSlug
 
     public const string WatchAgain = WatchPrefix + "again";
 
+    public const string WatchContinue = WatchPrefix + "continue";
+
     public const string WatchCombined = WatchPrefix + "combined";
 
     /// <summary>Prefixes of the generated tags; a group tag starting with one of them is reported.</summary>

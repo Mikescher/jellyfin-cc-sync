@@ -67,11 +67,14 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public bool AnimeSeasonTagsEnabled { get; set; } = true;
 
-    /// <summary>Gets or sets a value indicating whether "Watch later" on a not (fully) viewed element becomes <c>jcc-watch-later</c>.</summary>
+    /// <summary>Gets or sets a value indicating whether "Watch later" on a not viewed element becomes <c>jcc-watch-later</c>.</summary>
     public bool WatchLaterTagsEnabled { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether "Watch later" on a viewed element becomes <c>jcc-watch-again</c>.</summary>
     public bool WatchAgainTagsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether "Watch later" on a partially viewed series becomes <c>jcc-watch-continue</c>.</summary>
+    public bool WatchContinueTagsEnabled { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether "Watch later" becomes <c>jcc-watch-combined</c>, whatever the viewed state.</summary>
     public bool WatchCombinedTagsEnabled { get; set; } = true;
